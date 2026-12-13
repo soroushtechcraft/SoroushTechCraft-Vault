@@ -29,10 +29,12 @@ def derive_key(password: str, salt: bytes, params: dict[str,int]) -> bytes:
 
 def encrypt_payload(payload: bytes,password: str) -> dict[str,Any]:
     salt,nonce=os.urandom(SALT_BYTES),os.urandom(NONCE_BYTES)
-    header={"version":FORMAT_VERSION,"kdf":"argon2id","kdf_params":DEFAULT_KDF,
+    # Copy the parameters: the envelope must not expose the mutable module constant.
+    kdf_params=DEFAULT_KDF.copy()
+    header={"version":FORMAT_VERSION,"kdf":"argon2id","kdf_params":kdf_params,
             "cipher":"aes-256-gcm","salt":base64.b64encode(salt).decode(),
             "nonce":base64.b64encode(nonce).decode()}
-    key=derive_key(password,salt,DEFAULT_KDF)
+    key=derive_key(password,salt,kdf_params)
     ciphertext=AESGCM(key).encrypt(nonce,payload,_aad(header))
     return {"header":header,"ciphertext":base64.b64encode(ciphertext).decode()}
 
